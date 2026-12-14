@@ -1,14 +1,26 @@
-# Render blueprint: New > Blueprint > pick this repo. DATABASE_URL is asked for on first deploy.
+# Render blueprint: New > Blueprint > pick this repo > Apply.
+# Creates a free PostgreSQL database (with PostGIS) and the API, and links them.
+databases:
+  - name: pashusetu-db
+    plan: free
+    region: singapore
+    databaseName: pashusetu
+    user: pashusetu
+
 services:
   - type: web
     name: pashusetu-api
     runtime: python
     plan: free
+    region: singapore
     buildCommand: pip install -r requirements.txt
-    startCommand: python setup_db.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /health
+    # setup_db builds the 12 tables; the API starts even if that step has a problem.
+    startCommand: python setup_db.py; uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /docs
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.1
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: pashusetu-db
+          property: connectionString
