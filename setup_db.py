@@ -14,7 +14,10 @@ HERE = Path(__file__).parent
 load_dotenv(HERE / ".env")
 
 # DATABASE_URL looks like postgresql+psycopg://user:pass@host:5432/dbname[?sslmode=require]
-url = os.environ["DATABASE_URL"]
+url = os.environ.get("DATABASE_URL")
+if not url:
+    print("No DATABASE_URL set: skipping database setup. The API will run in demo mode.")
+    raise SystemExit(0)
 for old in ("postgresql+psycopg://", "postgres://"):
     url = url.replace(old, "postgresql://", 1) if url.startswith(old) else url
 parts = urlsplit(url)

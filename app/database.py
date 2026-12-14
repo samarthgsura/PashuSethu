@@ -16,7 +16,7 @@ def fix_url(url: str) -> str:
     return url
 
 
-DATABASE_URL = fix_url(os.environ.get("DATABASE_URL", "postgresql+psycopg://localhost:5432/pashusetu"))
+DATABASE_URL = fix_url(os.environ.get("DATABASE_URL") or "postgresql+psycopg://localhost:5432/pashusetu")
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
