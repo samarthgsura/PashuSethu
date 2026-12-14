@@ -1,0 +1,14 @@
+# Render blueprint: New > Blueprint > pick this repo. DATABASE_URL is asked for on first deploy.
+services:
+  - type: web
+    name: pashusetu-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python setup_db.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: DATABASE_URL
+        sync: false
