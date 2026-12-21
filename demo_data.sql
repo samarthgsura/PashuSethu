@@ -24,6 +24,9 @@ INSERT INTO animals (farmer_id, ear_tag, species) VALUES
 INSERT INTO paravet_care (animal_id, farmer_id, paravet_id, assigned_by) VALUES
     (1, 1, 1, 1), (2, 1, 1, 1);
 
+-- Lakshmi has checked Ramesh's two cows. Geetha's buffalo has no paravet yet, so it is still waiting for a check.
+UPDATE animals SET checked_at = '2026-12-01 10:00+05:30', checked_by = 1 WHERE animal_id IN (1, 2);
+
 INSERT INTO vaccinations (animal_id, farmer_id, vaccine_id, paravet_id, given_on, next_due) VALUES
     (1, 1, 1, 1, '2026-12-01', '2027-06-01'),
     (2, 1, 1, 1, '2026-12-01', '2027-06-01');

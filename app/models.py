@@ -1,10 +1,11 @@
-"""The 12 tables as Python classes (SQLAlchemy 2.0). schema.sql creates them; these map onto them."""
+"""The 13 tables as Python classes (SQLAlchemy 2.0). schema.sql creates them; these map onto them."""
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Optional
 
 from geoalchemy2 import Geography
-from sqlalchemy import (CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint,
-                        Integer, String, UniqueConstraint, func)
+from sqlalchemy import (Boolean, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint,
+                        Integer, Numeric, String, UniqueConstraint, func)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .database import Base
@@ -37,6 +38,7 @@ class AuditLog(Base):
     action: Mapped[str] = mapped_column(String(30))
     table_name: Mapped[Optional[str]] = mapped_column(String(30))
     record_id: Mapped[Optional[str]] = mapped_column(String(40))
+    details: Mapped[Optional[str]] = mapped_column(String(200))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
@@ -46,6 +48,7 @@ class Farmer(Base):
     name: Mapped[str] = mapped_column(String(100))
     phone: Mapped[str] = mapped_column(String(15), unique=True)
     village_id: Mapped[Optional[int]] = mapped_column(ForeignKey("villages.village_id"))
+    language: Mapped[Optional[str]] = mapped_column(String(2))
 
 
 class Paravet(Base):
@@ -55,6 +58,7 @@ class Paravet(Base):
     phone: Mapped[str] = mapped_column(String(15), unique=True)
     cadre: Mapped[str] = mapped_column(String(10), server_default="paravet")
     village_id: Mapped[Optional[int]] = mapped_column(ForeignKey("villages.village_id"))
+    language: Mapped[Optional[str]] = mapped_column(String(2))
     status: Mapped[str] = mapped_column(String(10), server_default="pending")
     approved_by: Mapped[Optional[int]] = mapped_column(ForeignKey("admins.admin_id"))
 
@@ -67,6 +71,11 @@ class Animal(Base):
     ear_tag: Mapped[Optional[str]] = mapped_column(String(20), unique=True)
     species: Mapped[Optional[str]] = mapped_column(String(20))
     status: Mapped[str] = mapped_column(String(10), server_default="active")
+    name: Mapped[Optional[str]] = mapped_column(String(40))
+    sex: Mapped[Optional[str]] = mapped_column(String(6))
+    born_on: Mapped[Optional[date]] = mapped_column(Date)
+    checked_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    checked_by: Mapped[Optional[int]] = mapped_column(ForeignKey("paravets.paravet_id"))
 
 
 class Vaccine(Base):
@@ -86,6 +95,8 @@ class Vaccination(Base):
     paravet_id: Mapped[int] = mapped_column(ForeignKey("paravets.paravet_id"))
     given_on: Mapped[date] = mapped_column(Date)
     next_due: Mapped[Optional[date]] = mapped_column(Date)
+    batch: Mapped[Optional[str]] = mapped_column(String(30))
+    dose_ml: Mapped[Optional[Decimal]] = mapped_column(Numeric(5, 2))
 
 
 class HealthReport(Base):
@@ -96,7 +107,24 @@ class HealthReport(Base):
     farmer_id: Mapped[int] = mapped_column(Integer)
     symptoms: Mapped[Optional[str]] = mapped_column(String(200))
     urgency: Mapped[str] = mapped_column(String(10), server_default="can_wait")
+    voice_type: Mapped[Optional[str]] = mapped_column(String(20))  # voice_note is left out, so lists never load the sound
+    photo_type: Mapped[Optional[str]] = mapped_column(String(20))  # photo is left out for the same reason
+    ai_finding: Mapped[Optional[str]] = mapped_column(String(30))
+    ai_confidence: Mapped[Optional[Decimal]] = mapped_column(Numeric(4, 3))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
+class DailyCheckin(Base):
+    __tablename__ = "daily_checkins"
+    __table_args__ = (ForeignKeyConstraint(["animal_id", "farmer_id"], COW_KEY, onupdate="CASCADE"),
+                      UniqueConstraint("animal_id", "check_date"))
+    checkin_id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    farmer_id: Mapped[int] = mapped_column(Integer)
+    animal_id: Mapped[int] = mapped_column(Integer)
+    check_date: Mapped[date] = mapped_column(Date)
+    milk_total_litres: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    eating: Mapped[Optional[bool]] = mapped_column(Boolean)
+    fever: Mapped[Optional[bool]] = mapped_column(Boolean)
 
 
 class Treatment(Base):
@@ -117,8 +145,9 @@ class ParavetCare(Base):
     animal_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     farmer_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     paravet_id: Mapped[int] = mapped_column(ForeignKey("paravets.paravet_id"), primary_key=True)
-    assigned_by: Mapped[int] = mapped_column(ForeignKey("admins.admin_id"))
+    assigned_by: Mapped[Optional[int]] = mapped_column(ForeignKey("admins.admin_id"))
     assigned_on: Mapped[date] = mapped_column(Date, server_default=func.current_date())
+    assigned_how: Mapped[str] = mapped_column(String(10), server_default="admin")  # admin, village or qr
 
 
 class OutbreakAlert(Base):
@@ -130,3 +159,4 @@ class OutbreakAlert(Base):
     radius_km: Mapped[int] = mapped_column(Integer, server_default="10")
     created_by: Mapped[int] = mapped_column(ForeignKey("admins.admin_id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    closed_at: Mapped[Optional[datetime]] = mapped_column(DateTime)

@@ -16,7 +16,7 @@ services:
     buildCommand: pip install -r requirements.txt
     # setup_db builds the 12 tables; the API starts even if that step has a problem.
     startCommand: python setup_db.py; uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /docs
+    healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.1
@@ -24,3 +24,7 @@ services:
         fromDatabase:
           name: pashusetu-db
           property: connectionString
+      - key: AUTH_SECRET          # Render makes a long random one
+        generateValue: true
+      - key: TRUSTED_PROXY_HOPS   # Render handles HTTPS in front of the app. Without this, every request is refused.
+        value: "1"

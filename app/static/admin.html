@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>PashuSetu admin</title>
+<link rel="stylesheet" href="/admin.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header><strong>PashuSetu</strong><span lang="kn">ಪಶುಸೇತು</span><span id="badge">Admin</span><button id="language" type="button"></button></header>
+<main>
+  <form id="form">
+    <h1>Admin login</h1>
+    <p id="for-whom">Farmers and paravets: please use the PashuSetu app on your phone.</p>
+    <div data-show="password">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" maxlength="100">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" maxlength="128">
+    </div>
+    <div data-show="setup">
+      <p>First time: scan this with an authenticator app, such as Google Authenticator. You only do this once.</p>
+      <img id="qr" alt="QR code for your authenticator app" width="220" height="220">
+      <p><span>Can't scan? Type this key in the app:</span> <code id="secret"></code></p>
+    </div>
+    <div data-show="mfa">
+      <label for="code">6-digit code from your authenticator app</label>
+      <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+    </div>
+    <p id="message" role="status"></p>
+    <button id="go" type="submit">Next</button>
+    <button id="restart" type="button" class="link" hidden>Start again</button>
+  </form>
+  <section id="home" hidden>
+    <h1 id="hello"></h1>
+    <p id="intro"></p>
+    <nav id="tabs" aria-label="Parts of this page"></nav>
+    <div data-tab="dashboard" hidden>
+      <h2>Dashboard</h2>
+      <dl id="totals"></dl>
+      <h3>Needs attention</h3>
+      <ul id="attention"></ul>
+      <h3>Animals protected by each vaccine</h3>
+      <div id="coverage"></div>
+      <h3>Doses given each week</h3>
+      <div id="doses" class="chart"></div>
+      <h3>Sick reports each week</h3>
+      <div id="sick" class="chart"></div>
+      <div id="trouble" hidden>
+        <h3>Villages that need the most help</h3>
+        <table><thead><tr><th scope="col">Village</th><th scope="col">Overdue doses</th><th scope="col">Sick, untreated</th></tr></thead><tbody></tbody></table>
+      </div>
+      <details>
+        <summary>Show the charts as tables</summary>
+        <table id="coverage-table"><thead><tr><th scope="col">Vaccine</th><th scope="col">Protected</th><th scope="col">All animals</th></tr></thead><tbody></tbody></table>
+        <table id="week-table"><thead><tr><th scope="col">Week from</th><th scope="col">Doses</th><th scope="col">Sick reports</th></tr></thead><tbody></tbody></table>
+      </details>
+      <p id="dashboard-message" role="status"></p>
+    </div>
+    <div data-tab="people" hidden>
+      <h2>Paravets waiting for approval</h2>
+      <ul id="pending"></ul>
+      <p id="admin-message" role="status"></p>
+      <h2>Active paravets</h2>
+      <ul id="active"></ul>
+      <h2>Blocked paravets</h2>
+      <ul id="blocked"></ul>
+    </div>
+    <div data-tab="animals" hidden>
+      <h2>Waiting for check</h2>
+      <p id="check-help">Added by farmers. Nobody has seen these yet: a paravet who looks after the animal must scan its ear tag. Until then they are left out of vaccine coverage and get no vaccination proof.</p>
+      <ul id="unchecked"></ul>
+      <h2>All animals</h2>
+      <div id="finder">
+        <label for="find">Find by ear tag</label>
+        <div class="with-scan"><input id="find" inputmode="numeric" maxlength="12" autocomplete="off"><button id="find-scan" type="button">Scan</button></div>
+        <label class="switch"><input id="nocare" type="checkbox"> Only animals without a paravet</label>
+      </div>
+      <ul id="animal-list"></ul>
+      <button id="more" type="button" class="link" hidden>Show more animals</button>
+    </div>
+    <div data-tab="sick" hidden>
+      <h2>Sick animals waiting for treatment</h2>
+      <ul id="report-list"></ul>
+      <div class="drops" hidden>
+        <h2>Much less milk than usual</h2>
+        <p>This can be the first sign of sickness. Check the animal.</p>
+        <ul></ul>
+      </div>
+    </div>
+    <div data-tab="outbreaks" hidden>
+      <h2>Outbreak alerts</h2>
+      <ul id="outbreaks"></ul>
+      <label for="disease">Disease</label>
+      <select id="disease"></select>
+      <label for="centre">Village</label>
+      <select id="centre"></select>
+      <label for="radius">Distance around it, in km (1 to 100)</label>
+      <input id="radius" type="number" min="1" max="100" value="10">
+      <p id="sms-help">Raising an alert also sends an SMS to the farmers and paravets inside who switched SMS on in the app: one each, nearest first, 10 at a time.</p>
+      <p id="reach" role="status"></p>
+      <div class="row">
+        <button id="check" type="button" class="no">Who is inside?</button>
+        <button id="raise" type="button">Raise alert</button>
+      </div>
+      <h2>Vaccine reminders</h2>
+      <p id="remind-intro"></p>
+      <ul id="remind"></ul>
+      <button id="remind-send" type="button">Send SMS now</button>
+      <p id="remind-message" role="status"></p>
+      <h2>Add a village</h2>
+      <div id="add-village">
+        <label for="v-name">Name</label>
+        <input id="v-name" maxlength="100" autocomplete="off">
+        <label for="v-lat">Latitude, for example 13.93</label>
+        <input id="v-lat" inputmode="decimal" autocomplete="off">
+        <label for="v-lon">Longitude, for example 75.57</label>
+        <input id="v-lon" inputmode="decimal" autocomplete="off">
+      </div>
+    </div>
+    <div data-tab="records" hidden>
+      <h2>Database</h2>
+      <ul id="database"></ul>
+      <h2>Audit log</h2>
+      <p id="seal"></p>
+      <ul id="log"></ul>
+    </div>
+    <div id="saved" hidden>
+      <p id="saved-text" role="status"></p>
+      <button id="close" type="button" class="small">Close</button>
+    </div>
+    <button id="logout" type="button">Log out</button>
+  </section>
+</main>
+<dialog id="scan" aria-labelledby="scan-title">
+  <h2 id="scan-title">Scan the ear tag</h2>
+  <p id="scan-text" role="status"></p>
+  <div id="scan-view"><video id="scan-video" playsinline muted hidden></video></div>
+  <label id="scan-file">Use a photo<input id="scan-photo" type="file" accept="image/*"></label>
+  <button id="scan-light" type="button" hidden>Light</button>
+  <button id="scan-close" type="button">Cancel</button>
+</dialog>
+<script src="/kn.js"></script>
+<script src="/admin.js"></script>
+<script src="/barcode.js"></script>
+<script src="/scan.js"></script>
+</body>
+</html>

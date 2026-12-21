@@ -1,13 +1,15 @@
-"""Create the pashusetu database, its 12 tables, and (once) the demo rows.
+"""Create the pashusetu database, its 13 tables, and (once) the demo rows.
 
 Run:  python setup_db.py
 Safe to run again: tables use IF NOT EXISTS and demo rows load only into an empty database.
 """
 import os
+import secrets
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
+from psycopg import sql
 from dotenv import load_dotenv
 
 HERE = Path(__file__).parent
@@ -36,10 +38,37 @@ try:
 except psycopg.Error as e:
     print(f"Skipped creating the database ({e.__class__.__name__}); using {db_name} as it is")
 
-# 2. Create the tables, then the demo rows if the database is empty.
+# 2. The app's own limited account. On your laptop its password is made here and saved in .env.
+app_url = os.environ.get("APP_DATABASE_URL")
+if not app_url and (HERE / ".env").exists():
+    app_url = urlunsplit(parts._replace(scheme="postgresql+psycopg",
+                                        netloc=f"pashusetu_app:{secrets.token_urlsafe(32)}@{parts.netloc.rpartition('@')[2]}"))
+    with open(HERE / ".env", "a", encoding="utf-8") as f:
+        f.write(f"\n# The app's own limited database account (made by setup_db.py)\nAPP_DATABASE_URL={app_url}\n")
+    print("Made a limited database account for the app (APP_DATABASE_URL in .env)")
+
+
+def make_app_account(conn) -> None:
+    if not app_url:
+        print("NOTE: no APP_DATABASE_URL, so the app uses the owner's account and Row Level Security is off")
+        return
+    exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'pashusetu_app'").fetchone()
+    conn.execute(sql.SQL("{} ROLE pashusetu_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD {}").format(
+        sql.SQL("ALTER" if exists else "CREATE"), sql.Literal(urlsplit(app_url).password)))
+    conn.execute((HERE / "access_schema.sql").read_text(encoding="utf-8"))
+    print("Row Level Security ready")
+
+
+# 3. Create the tables, then the demo rows if the database is empty.
 with psycopg.connect(url) as conn:
     conn.execute((HERE / "schema.sql").read_text(encoding="utf-8"))
+    conn.execute((HERE / "auth_schema.sql").read_text(encoding="utf-8"))
+    conn.execute((HERE / "audit_schema.sql").read_text(encoding="utf-8"))
+    conn.execute((HERE / "sync_schema.sql").read_text(encoding="utf-8"))
+    conn.execute((HERE / "notify_schema.sql").read_text(encoding="utf-8"))
+    conn.execute((HERE / "geo_schema.sql").read_text(encoding="utf-8"))
     print("Tables ready")
+    make_app_account(conn)
     if conn.execute("SELECT count(*) FROM admins").fetchone()[0] == 0:
         conn.execute((HERE / "demo_data.sql").read_text(encoding="utf-8"))
         print("Demo rows loaded")
@@ -49,4 +78,7 @@ with psycopg.connect(url) as conn:
         "AND table_name <> 'spatial_ref_sys' ORDER BY table_name"
     ).fetchall()
     print(f"{len(tables)} tables:", ", ".join(t[0] for t in tables))
+    print("Login tables ready (schema auth)")
+    if len(os.environ.get("AUTH_SECRET", "")) < 32:
+        print("NOTE: login is off until AUTH_SECRET is set in .env (see .env.example)")
     print("PostGIS", conn.execute("SELECT postgis_lib_version()").fetchone()[0])

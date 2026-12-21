@@ -20,5 +20,5 @@ VACCINATIONS = [(1, "FMD", date(2026, 12, 1), date(2027, 6, 1), "Lakshmi"),
 TREATMENTS = [(1, date(2026, 12, 5), "Meloxicam", "fever, not eating", "Lakshmi")]
 
 TABLE_COUNTS = {"villages": 2, "admins": 2, "audit_log": 2, "farmers": 2, "paravets": 1, "animals": 3,
-                "vaccines": 4, "vaccinations": 2, "health_reports": 1, "treatments": 1,
+                "vaccines": 4, "vaccinations": 2, "health_reports": 1, "daily_checkins": 0, "treatments": 1,
                 "paravet_care": 2, "outbreak_alerts": 0}

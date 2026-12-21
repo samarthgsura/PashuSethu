@@ -35,7 +35,7 @@ start "" /b cmd /c "timeout /t 4 /nobreak >nul & start http://127.0.0.1:8000/doc
 echo [OK] Server at http://127.0.0.1:8000   (test page: /docs)
 echo      Press Ctrl+C in this window to stop it.
 echo.
-".venv\Scripts\python.exe" -m uvicorn app.main:app --reload --port 8000
+".venv\Scripts\python.exe" -m uvicorn app.main:app          --port 8000
 
 echo.
 echo Server stopped.

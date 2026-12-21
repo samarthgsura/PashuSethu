@@ -5,7 +5,7 @@ import psycopg.errors as E
 
 from conftest import must_fail
 
-TABLES = {"admins", "animals", "audit_log", "farmers", "health_reports", "outbreak_alerts",
+TABLES = {"admins", "animals", "audit_log", "daily_checkins", "farmers", "health_reports", "outbreak_alerts",
           "paravet_care", "paravets", "treatments", "vaccinations", "vaccines", "villages"}
 
 
@@ -33,11 +33,11 @@ def test_B2_super_key_exists(db):
     assert cols == ["animal_id", "farmer_id"]
 
 
-def test_B3_four_tables_use_the_super_key(db):
+def test_B3_five_tables_use_the_super_key(db):
     rows = db.execute("""
         SELECT c.conrelid::regclass::text FROM pg_constraint c
         WHERE c.contype = 'f' AND c.confrelid = 'animals'::regclass AND array_length(c.conkey, 1) = 2""").fetchall()
-    assert {r[0] for r in rows} == {"vaccinations", "health_reports", "treatments", "paravet_care"}
+    assert {r[0] for r in rows} == {"vaccinations", "health_reports", "daily_checkins", "treatments", "paravet_care"}
 
 
 def test_B4_vaccine_menu_seeded(db):
@@ -155,5 +155,5 @@ def test_F1_env_is_git_ignored():
     password = unquote(urlsplit(os.environ["DATABASE_URL"]).password or "")
     if not password:
         return
-    for f in list(root.glob("app/*.py")) + list(root.glob("*.sql")) + list(root.glob("*.py")) + [root / "render.yaml"]:
+    for f in list(root.glob("app/*.py")) + list(root.glob("*.sql")) + list(root.glob("*.py")) + [root / "render.yaml", root / ".env.example"]:
         assert password not in f.read_text(encoding="utf-8"), f"password found in {f.name}"
