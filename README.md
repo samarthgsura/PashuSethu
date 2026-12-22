@@ -339,7 +339,7 @@ Keystore / Apple Keychain, and waiting longer (with a random part) after each fa
 30 phones sending 1,500 records in about 7 seconds on a laptop. **OAuth/OIDC:** we use our own OTP login with JWT, which is not OAuth.
 
 **Known limits:** records are saved one at a time across the whole server, so this is the first thing to change for a
-much bigger system. `sync.operations` grows for ever. The `sync` code has not been tried on Render.
+much bigger system. `sync.operations` grows for ever.
 
 ## 5. How to run
 
@@ -377,7 +377,13 @@ Expected result: **61 passed**.
 
 **Rules:** an OTP lasts 5 minutes and allows 3 tries; 3 SMS per number in 30 minutes; 10 password tries in 15 minutes.
 
-**Before hosting with a real database:** set `AUTH_SECRET` and `TEXTBEE_API_KEY`, leave out `APP_ENV` and `SMS_MODE`, use HTTPS, and set `TRUSTED_PROXY_HOPS` for that host.
+**Online server (Render, `render.yaml`):**
+1. The service needs `DATABASE_URL` (a Render PostgreSQL 19 database), `AUTH_SECRET` (let Render generate it), `TRUSTED_PROXY_HOPS` = 1 and `TEXTBEE_API_KEY`. Leave out `APP_ENV` and `SMS_MODE`. Type keys only in the Render dashboard.
+2. At each start `setup_db.py` builds or upgrades the tables and the app's limited account. Its password is made from `AUTH_SECRET` (`app/account.py`).
+3. The sample people have no phone numbers online, so no stranger can get an SMS.
+4. Choose the admin password with `set_admin_password_online.bat`.
+
+**Free plan limits:** the server sleeps after 15 quiet minutes and needs about a minute to start (the app waits and says so). The free database ends after 30 days, so keep only demo data there.
 
 ---
 

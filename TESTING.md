@@ -318,6 +318,8 @@ python -m pytest -v
 | LL6 | Choose my village | Saved on the server |
 | LL7 | Log in again with records waiting | The waiting records are kept and sent |
 | LL8 | Camera not allowed on the QR page | The page says how to allow it |
+| LL10 | Online server asleep | The app says it is starting and waits up to 90 seconds; a web page is not taken as an answer |
+| LL11 | New app version with another server address | Waiting records go to the old server first. Then the phone logs out and starts fresh on the new one |
 | LL9 | Version shown on the login screen and in Profile | The same as in pubspec.yaml |
 
 **Not covered:** the real camera, two real phones, and the scan distance. Try these by hand.

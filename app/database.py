@@ -6,6 +6,8 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine, event, make_url, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from .account import app_database_url
+
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 # No DATABASE_URL (e.g. a free host with no database) -> the APIs answer from the in-memory rows in demo.py.
@@ -31,7 +33,7 @@ def safe_url(url: str):
 # DATABASE_URL is the owner: it creates tables and adds admins. The app itself uses the limited account in
 # APP_DATABASE_URL (see access_schema.sql), because PostgreSQL skips Row Level Security for a superuser.
 OWNER_URL = safe_url(os.environ.get("DATABASE_URL") or "postgresql://localhost:5432/pashusetu")
-APP_URL = safe_url(os.environ["APP_DATABASE_URL"]) if os.environ.get("APP_DATABASE_URL") else OWNER_URL
+APP_URL = safe_url(app_database_url() or os.environ.get("DATABASE_URL") or "postgresql://localhost:5432/pashusetu")
 
 # At most 20 connections. A request that waits 5 seconds for one is told "busy, try again" (see main.py).
 engine = create_engine(APP_URL, pool_pre_ping=True, pool_size=10, max_overflow=10, pool_timeout=5)

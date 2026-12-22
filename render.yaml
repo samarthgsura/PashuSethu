@@ -6,6 +6,7 @@ databases:
     region: singapore
     databaseName: pashusetu
     user: pashusetu
+    postgresMajorVersion: "19"   # the same as on the laptop
 
 services:
   - type: web
@@ -14,8 +15,8 @@ services:
     plan: free
     region: singapore
     buildCommand: pip install -r requirements.txt
-    # setup_db builds the 12 tables; the API starts even if that step has a problem.
-    startCommand: python setup_db.py; uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # setup_db builds or upgrades the tables and the app's limited account. If it fails, the old version keeps running.
+    startCommand: python setup_db.py && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION
@@ -28,3 +29,5 @@ services:
         generateValue: true
       - key: TRUSTED_PROXY_HOPS   # Render handles HTTPS in front of the app. Without this, every request is refused.
         value: "1"
+      - key: TEXTBEE_API_KEY      # For login codes by SMS. Type it in the Render dashboard, never here.
+        sync: false

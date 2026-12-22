@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from sqlalchemy import text
 
 from sync_demo import Phone
-from tests.conftest import must_fail
+from conftest import must_fail
 from tests.test_sync import FARMER, PARAVET
 
 GEETHA = "9876512346"

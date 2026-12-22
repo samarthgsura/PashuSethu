@@ -7,7 +7,7 @@ import psycopg
 import pytest
 from sqlalchemy import text
 
-from tests.conftest import must_fail
+from conftest import must_fail
 from sync_demo import Phone
 from tests.test_sync import FARMER, PARAVET, TODAY, use
 

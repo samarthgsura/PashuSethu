@@ -1,10 +1,19 @@
 """Set an admin's password, add a new admin, or reset a lost authenticator app.
 
 Double-click set_admin_password.bat, or run:  .venv\\Scripts\\python set_admin_password.py
+For the online server: set_admin_password_online.bat. It asks for the External Database URL from the Render dashboard.
 The password shows as stars, and only its Argon2id hash is saved. Old logins of that admin are ended.
 """
 import getpass
+import os
 import sys
+
+ONLINE = "--online" in sys.argv
+if ONLINE:  # before app.database reads it. The link is a secret: it is not shown and not saved.
+    link = getpass.getpass("Paste the External Database URL from Render (it stays hidden), then press Enter: ").strip()
+    if not link.startswith(("postgres://", "postgresql://")) or ".render.com" not in link:
+        raise SystemExit("[X] That is not an External Database URL. Nothing was changed.")
+    os.environ["DATABASE_URL"] = link
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
@@ -91,7 +100,7 @@ def main() -> None:
         audit.write(db, admin_id, "password", "admins", admin_id, "set on the server")
         db.commit()
     print(f"\n[OK] Password saved for {name}.")
-    print(f"Log in at http://127.0.0.1:8000/login  ->  Admin  ->  {email}")
+    print(f"Log in at {'https://pashusetu-api.onrender.com' if ONLINE else 'http://127.0.0.1:8000'}/login  ->  Admin  ->  {email}")
 
 
 if __name__ == "__main__":

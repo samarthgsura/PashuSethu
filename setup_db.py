@@ -12,6 +12,8 @@ import psycopg
 from psycopg import sql
 from dotenv import load_dotenv
 
+from app.account import app_database_url, hosted
+
 HERE = Path(__file__).parent
 load_dotenv(HERE / ".env")
 
@@ -39,7 +41,9 @@ except psycopg.Error as e:
     print(f"Skipped creating the database ({e.__class__.__name__}); using {db_name} as it is")
 
 # 2. The app's own limited account. On your laptop its password is made here and saved in .env.
-app_url = os.environ.get("APP_DATABASE_URL")
+app_url = app_database_url()
+if hosted() and not app_url:
+    raise SystemExit("AUTH_SECRET is missing or too short. Nothing was set up, because the app would run without Row Level Security.")
 if not app_url and (HERE / ".env").exists():
     app_url = urlunsplit(parts._replace(scheme="postgresql+psycopg",
                                         netloc=f"pashusetu_app:{secrets.token_urlsafe(32)}@{parts.netloc.rpartition('@')[2]}"))
@@ -52,9 +56,12 @@ def make_app_account(conn) -> None:
     if not app_url:
         print("NOTE: no APP_DATABASE_URL, so the app uses the owner's account and Row Level Security is off")
         return
-    exists = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = 'pashusetu_app'").fetchone()
-    conn.execute(sql.SQL("{} ROLE pashusetu_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD {}").format(
-        sql.SQL("ALTER" if exists else "CREATE"), sql.Literal(urlsplit(app_url).password)))
+    role = conn.execute("SELECT rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole FROM pg_roles "
+                        "WHERE rolname = 'pashusetu_app'").fetchone()
+    # A cloud database owner is not a superuser, and may change only the password of an account that exists.
+    limits = "" if role and not role[0] else "NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE"
+    conn.execute(sql.SQL("{} ROLE pashusetu_app LOGIN {} PASSWORD {}").format(
+        sql.SQL("ALTER" if role else "CREATE"), sql.SQL(limits), sql.Literal(urlsplit(app_url).password)))
     conn.execute((HERE / "access_schema.sql").read_text(encoding="utf-8"))
     print("Row Level Security ready")
 
@@ -71,6 +78,11 @@ with psycopg.connect(url) as conn:
     make_app_account(conn)
     if conn.execute("SELECT count(*) FROM admins").fetchone()[0] == 0:
         conn.execute((HERE / "demo_data.sql").read_text(encoding="utf-8"))
+        if hosted():
+            # The sample people's phone numbers are made up, but could belong to a stranger. Online, nobody may get an SMS there.
+            conn.execute("UPDATE admins SET phone = NULL")
+            for t in ("farmers", "paravets"):
+                conn.execute(f"UPDATE {t} SET phone = 'sample-{t[0]}' || {t[:-1]}_id")
         print("Demo rows loaded")
     tables = conn.execute(
         "SELECT table_name FROM information_schema.tables "

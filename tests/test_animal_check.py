@@ -9,7 +9,7 @@ import pytest
 from sqlalchemy import text
 
 from sync_demo import Phone
-from tests.conftest import must_fail
+from conftest import must_fail
 from tests.test_sync import FARMER, PARAVET
 
 HERE = Path(__file__).parent.parent
